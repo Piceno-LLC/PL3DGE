@@ -36,9 +36,13 @@ namespace PL3DGE {
 				}
 			}
 
-
 			// General logging
 			void outLog(const char* logText) {
+				std::cout << logText << std::endl;
+			}
+
+			// Single float logging
+			void outLog(float logText) {
 				std::cout << logText << std::endl;
 			}
 		}
@@ -46,7 +50,6 @@ namespace PL3DGE {
 		namespace IO {
 			namespace FileReader {
 				std::string readShaderSource(const char* filePath) {
-
 					std::string content;
 					std::ifstream fileStream(filePath, std::ios::in);
 					std::string line = "";

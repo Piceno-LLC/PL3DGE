@@ -1,7 +1,12 @@
-#include <utilities/utilities.h>
 #include <windowing/windowing.h>
 #include <utilities/enums.h>
 #include <GLFW/glfw3.h>
+#include <GLM/glm.hpp>
+#include <GLM/fwd.hpp>
+#include <GLM/detail/qualifier.hpp>
+#include <glm/ext/matrix_clip_space.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 // STB Image
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb/stb_image.h>
@@ -14,14 +19,12 @@
 #pragma comment(lib, "dwmapi.lib")
 #endif
 
-using namespace PL3DGE::Utilities;
-
 namespace PL3DGE {
 	namespace Windowing {
 		namespace GLFW {
 
 			// Initialize GLFW window
-			bool Window::initialize(API renderAPI, WindowedMode WindowMode, int WindowResolutionX, int WindowResolutionY, const char* windowTitle) {
+			bool Window::initialize(API renderAPI, WindowedMode windowMode, int WindowResolutionX, int WindowResolutionY, const char* windowTitle) {
 
 				// Sets up GLFW Window
 				if (!glfwInit()) {
@@ -29,14 +32,22 @@ namespace PL3DGE {
 					return false;
 				}
 
-				glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
-				glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-				glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+				if (renderAPI == API::OPENGL) {
+					glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 4);
+					glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+					glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+				}
+				else if (renderAPI == API::VULKAN) {
+					glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+				}
 
-				//GLFWmonitor* monitor = glfwGetPrimaryMonitor(); 
-				this->window = glfwCreateWindow(WindowResolutionX, WindowResolutionY, windowTitle, NULL, NULL);
+				GLFWmonitor* monitor = NULL;
+				if (windowMode == WindowedMode::FULLSCREEN) {
+					monitor = glfwGetPrimaryMonitor();
+				}
+				this->window = glfwCreateWindow(WindowResolutionX, WindowResolutionY, windowTitle, monitor, NULL);
 
-				// Set Dark Window Bar 
+				// Set Dark Window Bar
 				#ifdef _WIN32
 					HWND hwnd = glfwGetWin32Window(this->window);
 					BOOL useDarkMode = TRUE;
@@ -54,6 +65,19 @@ namespace PL3DGE {
 
 				glfwMakeContextCurrent(getWindow());
 
+				glfwSetWindowUserPointer(getWindow(), this);
+
+				glfwSetWindowSizeCallback(window, [](GLFWwindow* win, int width, int height) {
+					auto* window = static_cast<Window*>(glfwGetWindowUserPointer(win));
+					if (window) {
+						window->aspect = (float)width / (float)height;
+						window->pMat = glm::perspective(1.0472f, window->aspect, 0.1f, 1000.0f);
+					}
+				});
+
+				glfwSetFramebufferSizeCallback(window, [](GLFWwindow* win, int width, int height) {
+					glViewport(0, 0, width, height);
+				});
 				return true;
 			}
 
@@ -73,6 +97,12 @@ namespace PL3DGE {
 			// GLFW window reference
 			GLFWwindow* Window::getWindow() {
 				return this->window;
+			}
+
+			// Gets GLFW frame buffer size
+			void Window::getFrameBufferSize(int* width, int* height)
+			{
+				glfwGetFramebufferSize(this->window, width, height);
 			}
 
 			// GLFW window closing checker
@@ -96,8 +126,8 @@ namespace PL3DGE {
 				return glfwGetTime();
 			}
 
+			// Destroys GLFW window and terminates GLFW
 			void Window::destroy() {
-				// Deallocate Memory
 				if (this->window != nullptr) {
 					glfwDestroyWindow(this->window);
 				}

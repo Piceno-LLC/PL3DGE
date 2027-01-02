@@ -1,40 +1,46 @@
 #pragma once
 #include <glad/glad.h>
-#include <GLFW/glfw3.h>
+#include <windowing/windowing.h>
 #include <GLM/glm.hpp>
+#include <stack>
 #define numVAOs 1
 #define numVBOs 2
+
+using namespace PL3DGE::Windowing;
 
 namespace PL3DGE {
 	namespace Rendering {
 		class Renderer {
 		public:
-			GLFWwindow* window;
-
-			float cameraX, cameraY, cameraZ;
-			float cubeLocX, cubeLocY, cubeLocZ;
-
-			// Rendering variables
+			// PL3DGE window reference
+			PL3DGE::Windowing::GLFW::Window* window;
+			// Camera attributes
+			float cameraPositionX, cameraPositionY, cameraPositionZ;
+			// Shader program
 			GLuint renderingProgram;
+			// Vertex Array Objects
 			GLuint vao[numVAOs];
+			// Vertex Buffer Objects
 			GLuint vbo[numVBOs];
-
-			// Allocate variables used in display() function
-			GLuint vLoc, pLoc;
-			int width, height;
-			float aspect;
-			glm::mat4 pMat, vMat, mMat, mvMat, transformMatrix, rotationMatrix;
-
-			bool initialize(GLFWwindow* window);
-
+			// Model View Location, Projection Location
+			GLuint mvLoc, pLoc;
+			// GLM matrixes
+			glm::mat4 viewMatrix, mMat, mvMat, transformMatrix, rotationMatrix;
+			// Model view Stack allocation
+			std::stack<glm::mat4> modelViewStack;
+			// Initialize renderer
+			bool initialize(PL3DGE::Windowing::GLFW::Window* window);
+			// Create shader program with vertex and fragmenet shaders
 			GLuint createShaderProgram(const char* vp, const char* fp);
 			GLuint createShaderProgram(const char* vp, const char* gp, const char* fp);
 			GLuint createShaderProgram(const char* vp, const char* tCS, const char* tES, const char* fp);
 			GLuint createShaderProgram(const char* vp, const char* tCS, const char* tES, const char* gp, const char* fp);
-			GLuint getRenderScene();
-
+			GLuint getRenderingProgram();
+			// Render method
 			void render(double currentTime);
+			// Reposition camera
 			void moveCamera(int positionX, int positionY, int positionZ);
+			// Draw a mesh from vertices
 			void drawMesh(float* vertexPositions[]);
 		};
 
